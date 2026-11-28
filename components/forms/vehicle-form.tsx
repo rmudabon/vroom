@@ -1,15 +1,24 @@
 "use client";
 
-import { VehicleFormData, vehicleFormSchema } from "@/lib/schema/vehicle";
+import { addVehicle } from "@/app/vehicles/actions";
+import {
+  VehicleFormData,
+  VehicleFormInput,
+  vehicleFormSchema,
+} from "@/lib/schema/vehicle";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 
 export default function VehicleForm() {
+  const [isPending, startTransition] = useTransition();
+  const [bannerMessage, setBannerMessage] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm({
+    reset,
+  } = useForm<VehicleFormInput, unknown, VehicleFormData>({
     resolver: zodResolver(vehicleFormSchema),
     defaultValues: {
       name: "My Car",
@@ -19,7 +28,15 @@ export default function VehicleForm() {
   });
 
   const onSubmit = async (data: VehicleFormData) => {
-    console.log(data);
+    setBannerMessage(null);
+    startTransition(async () => {
+      const { ok, message } = await addVehicle(data);
+      setBannerMessage(message);
+      if (!ok) {
+        return;
+      }
+      reset();
+    });
   };
 
   return (
@@ -27,6 +44,9 @@ export default function VehicleForm() {
       onSubmit={handleSubmit(onSubmit)}
       className="flex flex-col items-center justify-center space-y-2 bg-foreground text-background rounded-lg p-8"
     >
+      {bannerMessage && (
+        <div className="p-2 bg-indigo-400">{bannerMessage}</div>
+      )}
       <h1 className="text-xl font-bold text-background">Add Vehicle</h1>
       <div className="flex flex-col p-2 space-y-1">
         <label htmlFor="name">Name</label>
@@ -65,6 +85,7 @@ export default function VehicleForm() {
       </div>
       <div className="p-2 w-full">
         <button
+          disabled={isPending}
           type="submit"
           className="p-2 w-full bg-amber-700 text-foreground rounded-lg cursor-pointer hover:bg-amber-800 transition-colors"
         >
