@@ -1,4 +1,5 @@
-import { fetchVehicles } from '@/app/vehicles/actions';
+import { fetchVehicles } from '@/lib/vehicles';
+import Link from 'next/link';
 import { connection } from 'next/server';
 
 export default async function VehicleList() {
@@ -21,6 +22,12 @@ export default async function VehicleList() {
           <h3>
             {vehicle.year} {vehicle.model}
           </h3>
+          <Link
+            href={`/vehicles/${vehicle.id}/`}
+            className='rounded-lg p-2 border'
+          >
+            Details
+          </Link>
         </li>
       ))}
     </ul>

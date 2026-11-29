@@ -1,15 +1,10 @@
 'use server';
 
-import { DB_NAME } from '@/lib/constants';
+import { DB_NAME, VEHICLE_COLLECTION_NAME } from '@/lib/constants';
 import clientPromise from '@/lib/mongodb';
-import {
-  vehicleActionValidationSchema,
-  vehicleResponseSchema,
-} from '@/lib/schema/vehicle';
+import { vehicleActionValidationSchema } from '@/lib/schema/vehicle';
 
-import type { VehicleResponse, VehicleFormData } from '@/lib/schema/vehicle';
-
-const COLLECTION_NAME = 'vehicles';
+import type { VehicleFormData } from '@/lib/schema/vehicle';
 
 export async function addVehicle(formData: VehicleFormData) {
   const result = vehicleActionValidationSchema.safeParse(formData);
@@ -26,7 +21,7 @@ export async function addVehicle(formData: VehicleFormData) {
   try {
     const client = await clientPromise;
     const db = client.db(DB_NAME);
-    const vehicleCollection = db.collection(COLLECTION_NAME);
+    const vehicleCollection = db.collection(VEHICLE_COLLECTION_NAME);
     const newVehicleDocument = { ...payload };
 
     const result = await vehicleCollection.insertOne(newVehicleDocument);
@@ -46,37 +41,6 @@ export async function addVehicle(formData: VehicleFormData) {
     return {
       ok: false as const,
       message: 'An unexpected error occurred. Please try again later.',
-    };
-  }
-}
-
-export async function fetchVehicles() {
-  try {
-    const dbClient = await clientPromise;
-    const collection = dbClient.db(DB_NAME).collection(COLLECTION_NAME);
-    const vehicles = await collection.find({}).toArray();
-
-    const transformedVehicles: VehicleResponse[] = vehicles.map((vehicle) => {
-      return vehicleResponseSchema.parse({
-        id: vehicle._id.toHexString(),
-        name: vehicle.name,
-        model: vehicle.model,
-        year: vehicle.year,
-      });
-    });
-
-    return {
-      ok: true as const,
-      message: '',
-      data: transformedVehicles,
-    };
-  } catch (error) {
-    console.error('Failed to fetch vehicles:', error);
-
-    return {
-      ok: false as const,
-      message: 'An unexpected error occurred. Please try again later.',
-      data: [],
     };
   }
 }
