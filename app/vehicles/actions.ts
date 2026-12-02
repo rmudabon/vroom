@@ -1,10 +1,12 @@
-'use server';
+"use server";
 
-import { DB_NAME, VEHICLE_COLLECTION_NAME } from '@/lib/constants';
-import clientPromise from '@/lib/mongodb';
-import { vehicleActionValidationSchema } from '@/lib/schema/vehicle';
+import { DB_NAME, VEHICLE_COLLECTION_NAME } from "@/lib/constants";
+import clientPromise from "@/lib/mongodb";
+import { objectIDSchema } from "@/lib/schema/common";
+import { vehicleActionValidationSchema } from "@/lib/schema/vehicle";
 
-import type { VehicleFormData } from '@/lib/schema/vehicle';
+import type { VehicleFormData } from "@/lib/schema/vehicle";
+import { ObjectId } from "mongodb";
 
 export async function addVehicle(formData: VehicleFormData) {
   const result = vehicleActionValidationSchema.safeParse(formData);
@@ -12,7 +14,7 @@ export async function addVehicle(formData: VehicleFormData) {
   if (!result.success) {
     return {
       ok: false as const,
-      message: 'Check the vehicle details and try again.',
+      message: "Check the vehicle details and try again.",
     };
   }
 
@@ -28,19 +30,81 @@ export async function addVehicle(formData: VehicleFormData) {
     if (!result.acknowledged) {
       return {
         ok: false as const,
-        message: 'Saving failed. Please try again.',
+        message: "Saving failed. Please try again.",
       };
     }
     return {
       ok: true as const,
-      message: 'Vehicle added',
+      message: "Vehicle added",
     };
   } catch (error) {
-    console.error('Failed to add vehicle:', error);
+    console.error("Failed to add vehicle:", error);
 
     return {
       ok: false as const,
-      message: 'An unexpected error occurred. Please try again later.',
+      message: "An unexpected error occurred. Please try again later.",
+    };
+  }
+}
+
+export async function updateVehicle(formData: VehicleFormData, id: string) {
+  const parsedID = objectIDSchema.safeParse(id);
+
+  if (!parsedID.success) {
+    return {
+      ok: false as const,
+      message: "Invalid ID.",
+    };
+  }
+
+  const result = vehicleActionValidationSchema.safeParse(formData);
+
+  if (!result.success) {
+    return {
+      ok: false as const,
+      message: "Check the vehicle details and try again.",
+    };
+  }
+
+  const payload = result.data;
+
+  try {
+    const client = await clientPromise;
+    const db = client.db(DB_NAME);
+    const vehicleCollection = db.collection(VEHICLE_COLLECTION_NAME);
+    const updateData = { ...payload };
+
+    const currentID = new ObjectId(parsedID.data);
+
+    const result = await vehicleCollection.updateOne(
+      { _id: currentID },
+      { $set: updateData },
+    );
+
+    if (!result.acknowledged) {
+      return {
+        ok: false as const,
+        message: "Saving failed. Please try again.",
+      };
+    }
+
+    if (result.matchedCount === 0) {
+      return {
+        ok: false as const,
+        message: "No vehicle matches the ID. Please try again.",
+      };
+    }
+
+    return {
+      ok: true as const,
+      message: "Vehicle updated",
+    };
+  } catch (error) {
+    console.error("Failed to update vehicle:", error);
+
+    return {
+      ok: false as const,
+      message: "An unexpected error occurred. Please try again later.",
     };
   }
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { addVehicle } from "@/app/vehicles/actions";
+import { addVehicle, updateVehicle } from "@/app/vehicles/actions";
 import {
   VehicleFormData,
   VehicleFormInput,
@@ -10,9 +10,27 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 
-export default function VehicleForm() {
+export default function VehicleForm({
+  currentValues,
+  id,
+}: {
+  currentValues?: VehicleFormInput;
+  id?: string;
+}) {
   const [isPending, startTransition] = useTransition();
   const [bannerMessage, setBannerMessage] = useState<string | null>(null);
+  const defaultValues: VehicleFormInput = currentValues
+    ? {
+        name: currentValues.name,
+        model: currentValues.model,
+        year: currentValues.year,
+      }
+    : {
+        name: "My Car",
+        model: "",
+        year: "2020",
+      };
+
   const {
     register,
     handleSubmit,
@@ -20,15 +38,10 @@ export default function VehicleForm() {
     reset,
   } = useForm<VehicleFormInput, unknown, VehicleFormData>({
     resolver: zodResolver(vehicleFormSchema),
-    defaultValues: {
-      name: "My Car",
-      model: "",
-      year: "2020",
-    },
+    defaultValues,
   });
 
-  const onSubmit = async (data: VehicleFormData) => {
-    setBannerMessage(null);
+  const handleAddVehicle = (data: VehicleFormData) => {
     startTransition(async () => {
       const { ok, message } = await addVehicle(data);
       setBannerMessage(message);
@@ -39,6 +52,22 @@ export default function VehicleForm() {
     });
   };
 
+  const handleUpdateVehicle = (data: VehicleFormData, id: string) => {
+    startTransition(async () => {
+      const { message } = await updateVehicle(data, id);
+      setBannerMessage(message);
+    });
+  };
+
+  const onSubmit = (data: VehicleFormData) => {
+    setBannerMessage(null);
+    if (id) {
+      handleUpdateVehicle(data, id);
+      return;
+    }
+    handleAddVehicle(data);
+  };
+
   return (
     <form
       onSubmit={handleSubmit(onSubmit)}
@@ -47,7 +76,9 @@ export default function VehicleForm() {
       {bannerMessage && (
         <div className="p-2 bg-indigo-400">{bannerMessage}</div>
       )}
-      <h1 className="text-xl font-bold text-background">Add Vehicle</h1>
+      <h1 className="text-xl font-bold text-background">
+        {id ? "Update Vehicle" : "Add Vehicle"}
+      </h1>
       <div className="flex flex-col p-2 space-y-1">
         <label htmlFor="name">Name</label>
         <input
@@ -89,7 +120,7 @@ export default function VehicleForm() {
           type="submit"
           className="p-2 w-full bg-amber-700 text-foreground rounded-lg cursor-pointer hover:bg-amber-800 transition-colors"
         >
-          Submit
+          {id ? "Save changes" : "Submit"}
         </button>
       </div>
     </form>

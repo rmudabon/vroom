@@ -1,6 +1,7 @@
-import { fetchVehicle } from '@/lib/vehicles';
-import { notFound } from 'next/navigation';
-import { connection } from 'next/server';
+import { fetchVehicle } from "@/lib/vehicles";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
 
 export default async function VehicleDetails({
   params,
@@ -11,9 +12,21 @@ export default async function VehicleDetails({
   const { id } = await params;
   const result = await fetchVehicle(id);
   if (!result.ok) {
-    if (result.message === 'Not found.') notFound();
+    if (result.message === "Not found.") notFound();
     return <p>{result.message}</p>;
   }
 
-  return <article className='text-background'>{result.data.model}</article>;
+  return (
+    <article className="text-background">
+      <h1>{result.data.model}</h1>
+      <div>
+        <Link
+          href={`/vehicles/${id}/update/`}
+          className="rounded-lg border p-2"
+        >
+          Update
+        </Link>
+      </div>
+    </article>
+  );
 }
