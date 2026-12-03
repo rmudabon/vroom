@@ -2,6 +2,7 @@ import { fetchVehicle } from "@/lib/vehicles";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import DeleteVehicleButton from "../button/delete-vehicle";
 
 export default async function VehicleDetails({
   params,
@@ -26,6 +27,7 @@ export default async function VehicleDetails({
         >
           Update
         </Link>
+        <DeleteVehicleButton id={id} />
       </div>
     </article>
   );

@@ -7,6 +7,7 @@ import { vehicleActionValidationSchema } from "@/lib/schema/vehicle";
 
 import type { VehicleFormData } from "@/lib/schema/vehicle";
 import { ObjectId } from "mongodb";
+import { redirect } from "next/navigation";
 
 export async function addVehicle(formData: VehicleFormData) {
   const result = vehicleActionValidationSchema.safeParse(formData);
@@ -107,4 +108,48 @@ export async function updateVehicle(formData: VehicleFormData, id: string) {
       message: "An unexpected error occurred. Please try again later.",
     };
   }
+}
+
+export async function deleteVehicle(id: string) {
+  const parsedID = objectIDSchema.safeParse(id);
+
+  if (!parsedID.success) {
+    return {
+      ok: false as const,
+      message: "Invalid ID.",
+    };
+  }
+
+  try {
+    const client = await clientPromise;
+    const db = client.db(DB_NAME);
+    const vehicleCollection = db.collection(VEHICLE_COLLECTION_NAME);
+
+    const currentID = new ObjectId(parsedID.data);
+
+    const result = await vehicleCollection.deleteOne({ _id: currentID });
+
+    if (!result.acknowledged) {
+      return {
+        ok: false as const,
+        message: "Saving failed. Please try again.",
+      };
+    }
+
+    if (result.deletedCount === 0) {
+      return {
+        ok: false as const,
+        message: "No vehicle matches the ID. Please try again.",
+      };
+    }
+  } catch (error) {
+    console.error("Failed to delete vehicle:", error);
+
+    return {
+      ok: false as const,
+      message: "An unexpected error occurred. Please try again later.",
+    };
+  }
+
+  redirect("/vehicles");
 }
